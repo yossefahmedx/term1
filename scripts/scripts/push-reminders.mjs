@@ -93,7 +93,7 @@ if (isMain) {
   const pw = process.env.PUSH_BOT_PASSWORD;
   if (!pw || !process.env.VAPID_PRIVATE_KEY) throw new Error('missing secrets');
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + WEB_KEY, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json', Referer: 'https://yossefahmedx.github.io/term1/' },
     body: JSON.stringify({ email: BOT_EMAIL, password: pw, returnSecureToken: true }),
   });
   if (!r.ok) throw new Error('bot sign-in failed ' + r.status);
