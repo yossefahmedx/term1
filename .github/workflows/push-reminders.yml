@@ -1,0 +1,44 @@
+name: push-reminders
+
+on:
+  schedule:
+    - cron: '30 7,15 * * *'   # twice a day: about 9:30 AM and 5:30 PM Cairo (winter)
+  workflow_dispatch:
+    inputs:
+      pilot_uid:
+        description: 'Only this device (push doc id). Empty = repo variable PILOT_UID, then everyone.'
+        required: false
+        default: ''
+      min_hours:
+        description: 'Test only: hours away needed (needs a pilot device). Empty = 50.'
+        required: false
+        default: ''
+      force:
+        description: 'Test only: send a real push now to the pilot device'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-reminders
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund --no-save web-push@4
+      - run: node scripts/scripts/push-reminders.mjs
+        env:
+          PUSH_BOT_PASSWORD: ${{ secrets.PUSH_BOT_PASSWORD }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PILOT_UID: ${{ inputs.pilot_uid || vars.PILOT_UID }}
+          MIN_HOURS: ${{ inputs.min_hours }}
+          FORCE: ${{ inputs.force }}
