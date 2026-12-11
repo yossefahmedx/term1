@@ -18,7 +18,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p incoming
-          gh release download assets-2026-12-11 --dir incoming --repo "$GITHUB_REPOSITORY"
+          rel=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '.[] | select(.name=="assets-2026-12-11" or .tag_name=="assets-2026-12-11") | .id' | head -n1)
+          echo "release id: $rel"
+          test -n "$rel"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rel" --jq '.assets[] | "\(.id) \(.name)"' > list.txt
+          cat list.txt
+          while read -r id name; do
+            echo "downloading $name"
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "incoming/$name"
+          done < list.txt
           ls -l incoming
           for f in incoming/*.mp4 incoming/*.jpg; do
             [ -e "$f" ] || continue
@@ -28,7 +36,7 @@ jobs:
             [ -e "$f" ] || continue
             mv "$f" .
           done
-          rmdir incoming
+          rm -rf incoming list.txt
 
       - name: Commit into the repo
         run: |
