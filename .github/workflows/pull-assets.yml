@@ -18,13 +18,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p incoming
-          rel=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '.[] | select(.name=="assets-2026-12-11" or .tag_name=="assets-2026-12-11") | .id' | head -n1)
+          rel=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '.[] | select(.tag_name=="assets-2026-12-11") | .id' | head -n1)
           echo "release id: $rel"
           test -n "$rel"
           gh api "repos/$GITHUB_REPOSITORY/releases/$rel" --jq '.assets[] | "\(.id) \(.name)"' > list.txt
           cat list.txt
-          while read -r id name; do
-            echo "downloading $name"
+          while read -r id raw; do
+            name=$(printf '%s' "$raw" | sed -E 's/^[0-9]+-//')
+            echo "downloading $raw as $name"
             gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "incoming/$name"
           done < list.txt
           ls -l incoming
