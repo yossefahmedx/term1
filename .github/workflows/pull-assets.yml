@@ -1,0 +1,40 @@
+name: pull-assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p incoming
+          gh release download assets-2026-12-11 --dir incoming --repo "$GITHUB_REPOSITORY"
+          ls -l incoming
+          for f in incoming/*.mp4 incoming/*.jpg; do
+            [ -e "$f" ] || continue
+            mv "$f" media/
+          done
+          for f in incoming/*.js; do
+            [ -e "$f" ] || continue
+            mv "$f" .
+          done
+          rmdir incoming
+
+      - name: Commit into the repo
+        run: |
+          set -euo pipefail
+          git config user.name "term1-assets"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A media index-N4vT8k.js
+          git commit -m "Add economics, business management and law review videos"
+          git push
