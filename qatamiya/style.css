@@ -313,3 +313,75 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:1}
 .lb-nick{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb-score{color:var(--ink2);font-size:14px}
 .lb-pct{font-weight:700;color:var(--accent);font-size:14px}
+
+/* ===== إضافات: خطة النهارده، التحدي، الشارات، الامتحان، الإحصائيات ===== */
+.nudge{display:flex;align-items:center;gap:14px;justify-content:space-between;background:var(--flag);color:var(--flag-i);
+  padding:14px 16px;margin:0 0 14px;border-radius:var(--r);border:1px solid rgba(0,0,0,.06)}
+.nudge b{display:block;font-size:14.5px}
+.nudge span{display:block;font-size:12.5px;line-height:1.6;opacity:.92}
+.nudge .btn{flex:0 0 auto;background:var(--flag-i);color:#2a2208;border-color:transparent}
+.resume{display:inline-block;margin:0 0 10px;font-size:12.5px;color:var(--accent);font-weight:600}
+.plan2{padding:16px 18px;margin:14px 0}
+.searchbar.hq{margin-top:14px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.pick{flex:1 1 160px;min-width:140px;text-align:right;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;color:var(--ink);box-shadow:none}
+.pick b{font-size:14px;font-weight:600}
+.pick i{font-style:normal;font-size:11.5px;color:var(--mute)}
+.pick.on{border-color:var(--accent);background:var(--accent-l);box-shadow:0 0 0 1px var(--accent)}
+.pick.sm{flex:0 0 auto;min-width:0;padding:9px 14px;font-size:13px;text-align:center;align-items:center}
+.examgo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;margin:16px 0;flex-wrap:wrap}
+.examgo b{font-size:15px}
+.bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 0}
+.badge{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:12px;
+  border:1px dashed var(--line);font-size:11px;color:var(--mute);text-align:center;line-height:1.4}
+.badge i{font-style:normal;font-size:17px;opacity:.5}
+.badge.on{border-style:solid;border-color:var(--accent);color:var(--ink);background:var(--accent-l)}
+.badge.on i{opacity:1;color:var(--accent)}
+.bgrid.big{grid-template-columns:repeat(2,1fr);gap:10px}
+.badge-card{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:14px;border:1px dashed var(--line);
+  background:var(--surface);opacity:.72}
+.badge-card.on{border-style:solid;border-color:var(--accent);opacity:1}
+.badge-card i{font-style:normal;font-size:20px;color:var(--accent)}
+.badge-card b{font-size:14px}
+.badge-card span{font-size:12px;color:var(--mute);line-height:1.5}
+.chart{display:flex;align-items:flex-end;gap:6px;height:150px;padding:14px 12px}
+.chart .cb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.chart .cb i{width:100%;background:var(--line);border-radius:6px 6px 0 0;min-height:3px}
+.chart .cb.on i{background:var(--accent)}
+.chart .cb small{font-size:10.5px;color:var(--mute)}
+.rvs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rvq{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.7}
+.rvq span{font-size:12.5px;color:var(--ink2)}
+.rvq .why2{color:var(--mute);font-size:12px}
+.exrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:8px;flex-wrap:wrap}
+.exrow b{font-size:14px}
+.exrow .cta{margin:0;flex-wrap:wrap}
+.exrow .btn{padding:8px 12px;font-size:12.5px}
+.checklist{display:flex;flex-direction:column;gap:2px;padding:12px 14px}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;padding:7px 2px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.stepcard{padding:14px 16px;margin-bottom:10px}
+.stepcard b{font-size:14.5px}
+.stepcard ol{margin:8px 0 0;padding-inline-start:20px;font-size:13.5px;line-height:1.85;color:var(--ink2)}
+.qfoot.kn{gap:8px}
+.qfoot.kn .btn{flex:1}
+@media(max-width:700px){
+  .bgrid{grid-template-columns:repeat(2,1fr)}
+  .nudge{flex-direction:column;align-items:stretch}
+  .pick{flex:1 1 100%}
+  .examgo{flex-direction:column;align-items:stretch}
+  .chart{height:120px}
+}
+
+/* تظبيطات */
+@media(max-width:700px){
+  .stats{grid-template-columns:1fr 1fr}
+  .stat{padding:12px 8px}
+  .stat b{font-size:21px}
+  .nudge .btn{align-self:flex-start}
+  .exrow{flex-direction:column;align-items:stretch;gap:8px}
+  .exrow .cta{flex-direction:row;flex-wrap:wrap}
+  .exrow .btn{flex:0 0 auto}
+}
