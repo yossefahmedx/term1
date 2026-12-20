@@ -45,24 +45,56 @@
     return Promise.all(jobs).then(function (rs) { return rs.some(Boolean); }).catch(function () { return false; });
   }
 
-  /* زر صغير ثابت بيخلي أي حد يغيّر فرعه من غير ما يفتح سؤال الفرع من الأول */
+  /* شريط الفرع في الهيدر — اسم الشعبة والفرع وجنبه زرار واضح لتغيير الفرع،
+     باين من غير scroll ومش متداخل مع أي حاجة (كان زرار صغير ثابت تحت خالص) */
+  var LABEL = 'نظم المعلومات · فرع الهرم';
+
+  function stripCss() {
+    if (document.getElementById('bbstyle')) return;
+    var st = document.createElement('style');
+    st.id = 'bbstyle';
+    st.textContent =
+      '#branchbar{max-width:1180px;margin:0 auto;padding:0 10px 8px;display:flex;align-items:center;'
+      + 'justify-content:flex-start;gap:12px;font-family:"Noto Kufi Arabic",system-ui,-apple-system,sans-serif}'
+      + '@media(min-width:900px){#branchbar{padding:0 32px 10px}}'
+      + '#branchbar .bb-lab{flex:0 1 auto;min-width:0;font-size:12.5px;font-weight:600;color:var(--ink2,#4b5260);'
+      + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '#branchbar .bb-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;'
+      + 'height:38px;padding:0 14px;font:700 13px/1 "Noto Kufi Arabic",system-ui,-apple-system,sans-serif;'
+      + 'color:var(--ink,#1f2328);background:var(--surface,#fff);border:1px solid var(--line,#e6e3dc);'
+      + 'border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;'
+      + 'box-shadow:0 1px 2px rgba(20,20,30,.05);transition:border-color .15s,color .15s}'
+      + '#branchbar .bb-btn:hover{border-color:var(--accent,#4f46e5);color:var(--accent,#4f46e5)}'
+      + '#branchbar .bb-btn:active{transform:translateY(1px)}'
+      + '#branchbar .bb-btn svg{display:block}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function mount() {
+    var top = document.querySelector('header.topbar');
+    if (!top) return false;
+    var bar = document.getElementById('branchbar');
+    if (bar && bar.parentNode === top) return true;
+    stripCss();
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'branchbar';
+      bar.innerHTML = '<span class="bb-lab">' + LABEL + '</span>'
+        + '<button class="bb-btn" type="button">'
+        + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"'
+        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        + '<path d="M4 8h13M17 8l-3-3M17 8l-3 3M20 16H7M7 16l3-3M7 16l3 3"></path></svg>'
+        + '<span>تغيير الفرع</span></button>';
+      bar.querySelector('.bb-btn').addEventListener('click', function () { openChooser(); }, false);
+    }
+    top.appendChild(bar);
+    return true;
+  }
+
   function pill() {
-    if (document.getElementById('bswitch')) return;
-    var b = document.createElement('button');
-    b.id = 'bswitch';
-    b.type = 'button';
-    b.textContent = 'تغيير الفرع';
-    var pc = THEME === 'dark'
-      ? ['#8a92a1', '#1c1f25', '#2b2f37', 'rgba(0,0,0,.3)']
-      : ['#7A8190', '#F7F6F3', '#E6E3DC', 'rgba(20,24,29,.08)'];
-    b.setAttribute('style', 'position:fixed;bottom:10px;left:10px;z-index:2147482000;'
-      + 'font:600 10px/1 "Noto Kufi Arabic",system-ui,sans-serif;color:' + pc[0] + ';background:' + pc[1] + ';'
-      + 'border:1px solid ' + pc[2] + ';padding:6px 9px;border-radius:2px;cursor:pointer;opacity:.7;'
-      + 'box-shadow:0 1px 2px ' + pc[3] + ';transition:opacity .2s');
-    setTimeout(function () { if (b.parentNode) b.style.opacity = '.4'; }, 8000);
-    b.addEventListener('mouseenter', function () { b.style.opacity = '1'; }, false);
-    b.addEventListener('click', function () { b.remove(); openChooser(); }, false);
-    document.documentElement.appendChild(b);
+    if (mount()) return;
+    var obs = new MutationObserver(function () { mount(); });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   function openChooser() { if (!document.getElementById('bgate')) build(); }
