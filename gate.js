@@ -45,8 +45,9 @@
     return Promise.all(jobs).then(function (rs) { return rs.some(Boolean); }).catch(function () { return false; });
   }
 
-  /* شريط الفرع في الهيدر — اسم الشعبة والفرع وجنبه زرار واضح لتغيير الفرع،
-     باين من غير scroll ومش متداخل مع أي حاجة (كان زرار صغير ثابت تحت خالص) */
+  /* زرار الفرع في الهيدر — اسم الشعبة والفرع (على الشاشات الكبيرة) وزرار واضح
+     جنبه، وفي الموبايل بيقف في نفس صف زرار الوضع الداكن واللينكات بتنزل سطر تحته.
+     (قبل كده كان زرار صغير ثابت تحت خالص في آخر الصفحة) */
   var LABEL = 'نظم المعلومات · فرع الهرم';
 
   function stripCss() {
@@ -66,33 +67,52 @@
       + 'box-shadow:0 1px 2px rgba(20,20,30,.05);transition:border-color .15s,color .15s}'
       + '#branchbar .bb-btn:hover{border-color:var(--accent,#4f46e5);color:var(--accent,#4f46e5)}'
       + '#branchbar .bb-btn:active{transform:translateY(1px)}'
-      + '#branchbar .bb-btn svg{display:block}';
+      + '#branchbar .bb-btn svg{display:block}'
+      /* الموبايل: الهيدر بيبقى سطرين — فوق: الاسم + الوضع الداكن + تغيير الفرع، وتحته اللينكات */
+      + '@media(max-width:700px){'
+      + '.topbar-in{flex-wrap:wrap!important;row-gap:4px!important;column-gap:6px!important}'
+      + '.topbar-in>.brand{order:1;margin-inline-end:auto}'
+      + '.topnav{display:contents!important}'
+      + '.topnav>.themebtn{order:2}'
+      + '#branchbar{order:3;flex:0 0 auto;max-width:none!important;margin:0!important;padding:0!important;gap:0!important}'
+      + '#branchbar .bb-lab{display:none}'
+      + '.topnav>a{order:4;flex:1 1 0;text-align:center;padding:9px 4px!important;border-radius:10px}'
+      + '}';
     (document.head || document.documentElement).appendChild(st);
+  }
+
+  function makeBar() {
+    var bar = document.createElement('div');
+    bar.id = 'branchbar';
+    bar.innerHTML = '<span class="bb-lab">' + LABEL + '</span>'
+      + '<button class="bb-btn" type="button">'
+      + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"'
+      + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<path d="M4 8h13M17 8l-3-3M17 8l-3 3M20 16H7M7 16l3-3M7 16l3 3"></path></svg>'
+      + '<span>تغيير الفرع</span></button>';
+    bar.querySelector('.bb-btn').addEventListener('click', function () { openChooser(); }, false);
+    return bar;
   }
 
   function mount() {
     var top = document.querySelector('header.topbar');
     if (!top) return false;
-    var bar = document.getElementById('branchbar');
-    if (bar && bar.parentNode === top) return true;
+    var inn = document.querySelector('.topbar-in');
     stripCss();
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'branchbar';
-      bar.innerHTML = '<span class="bb-lab">' + LABEL + '</span>'
-        + '<button class="bb-btn" type="button">'
-        + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"'
-        + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        + '<path d="M4 8h13M17 8l-3-3M17 8l-3 3M20 16H7M7 16l3-3M7 16l3 3"></path></svg>'
-        + '<span>تغيير الفرع</span></button>';
-      bar.querySelector('.bb-btn').addEventListener('click', function () { openChooser(); }, false);
-    }
-    top.appendChild(bar);
+    var bar = document.getElementById('branchbar') || makeBar();
+    var host = (window.innerWidth <= 700 && inn) ? inn : top;
+    if (bar.parentNode !== host) host.appendChild(bar);
     return true;
   }
 
+  var watching = false, observing = false;
   function pill() {
-    if (mount()) return;
+    if (mount() && !watching) {
+      watching = true;
+      window.addEventListener('resize', function () { mount(); }, false);
+    }
+    if (observing) return;
+    observing = true;
     var obs = new MutationObserver(function () { mount(); });
     obs.observe(document.documentElement, { childList: true, subtree: true });
   }
