@@ -1,6 +1,6 @@
 /* القطامية — تحديث تلقائي: الشبكة الأول للأكواد، والكاش للسرعة وعدم الاتصال */
-var C = 'qat-v6';
-var CORE = ['./', './index.html', './app-v5.js', './bank.js', './style-v5.css', './manifest.webmanifest', './icon.svg'];
+var C = 'qat-v7';
+var CORE = ['./', './index.html', './explain.js', './app-v5.js', './bank.js', './style-v5.css', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
 });
