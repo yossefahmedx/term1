@@ -647,6 +647,65 @@
     });
   }
 
+  /* ===== تبويب الشرح ===== */
+  function tabsBar(s, active) {
+    return '<div class="tabs subj-tabs">' +
+      '<a class="tab' + (active === 'subj' ? ' on' : '') + '" href="#/s/' + s.id + '">المادة</a>' +
+      '<a class="tab' + (active === 'explain' ? ' on' : '') + '" href="#/s/' + s.id + '/explain">شرح</a>' +
+      '</div>';
+  }
+
+  function explainData(id) {
+    var E = window.EXPLAIN;
+    return (E && E[id]) ? E[id] : null;
+  }
+
+  function explainView(s) {
+    var d = explainData(s.id);
+    var head = '<div class="crumb"><a href="#/">كل المواد</a> / <a href="#/s/' + s.id + '">' + esc(s.name) + '</a> / شرح</div>';
+    if (!d) {
+      return '<div class="shell">' + head + tabsBar(s, 'explain') +
+        '<div class="note"><b>شرح المادة لسه بيتجهز.</b><span>هينزل هنا أول ما يخلص.</span></div></div>';
+    }
+    var groups = d.groups || [], total = 0, n = 0;
+    groups.forEach(function (g) { total += (g.secs || []).length; });
+    var body = groups.map(function (g) {
+      var secs = g.secs || [];
+      return '<div class="sec-head"><h2>' + esc(g.g) + '</h2><span>' + secs.length + ' جزء</span></div>' +
+        secs.map(function (x) {
+          n++;
+          var pts = (x.pts && x.pts.length)
+            ? '<ul class="ex-pts">' + x.pts.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '';
+          var terms = (x.terms && x.terms.length)
+            ? '<ul class="ex-terms">' + x.terms.map(function (t) {
+                return '<li><b class="lat">' + esc(t.en) + '</b><span>' + esc(t.ar) + '</span></li>';
+              }).join('') + '</ul>' : '';
+          return '<article class="card ex">' +
+            '<h3 class="ex-h"><span class="ex-n num">' + n + '</span><span>' + esc(x.h) + '</span></h3>' +
+            (x.idea ? '<p class="ex-idea">' + esc(x.idea) + '</p>' : '') +
+            pts + terms +
+            (x.ex ? '<div class="ex-ex"><b>مثال من الملزمة</b><span>' + esc(x.ex) + '</span></div>' : '') +
+            '</article>';
+        }).join('');
+    }).join('');
+
+    return '<div class="shell">' + head +
+      '<section class="subj card"><div class="subj-left">' +
+      '<p class="eyebrow">شرح ' + esc(s.name) + ' · مادة ' + s.n + '</p>' +
+      '<h1>شرح مبسّط من ملزمة الشعبة</h1>' +
+      '<p class="lede">' + esc(d.intro || '') + '</p>' +
+      '</div><div class="subj-right">' +
+      '<div class="meta"><div><b class="num">' + total + '</b>جزء</div>' +
+      '<div><b class="num">' + groups.length + '</b>أبواب</div>' +
+      '<div><b class="num">' + s.pages + '</b>صفحة</div></div>' +
+      '<div class="cta">' + (s.pdf ? '<a class="btn line" href="' + s.pdf + '" target="_blank" rel="noopener">افتح الملزمة</a>' : '') + '</div>' +
+      '</div></section>' +
+      tabsBar(s, 'explain') +
+      (d.note ? '<div class="note" style="margin-top:12px"><b>ملاحظة على المصدر</b><span>' + esc(d.note) + '</span></div>' : '') +
+      body +
+      '</div>';
+  }
+
   function subjectView(s) {
     var d = daysLeft(), b = bank(s.id);
     var topics = s.topics.length
@@ -679,6 +738,7 @@
 
     return '<div class="shell">' +
       '<div class="crumb"><a href="#/">كل المواد</a> / ' + esc(s.name) + '</div>' +
+      tabsBar(s, 'subj') +
       '<section class="subj card"><div class="subj-left">' +
       '<p class="eyebrow">مادة ' + s.n + ' · شعبة المحاسبة</p>' +
       '<h1>' + esc(s.name) + '</h1>' +
@@ -1337,6 +1397,11 @@
     var app = $('#app');
     var m = h.match(/^#\/s\/([a-z]+)(?:\/(quiz|tf|cards|review|starred|mixed|quickone))?/);
     var mm = h.match(/^#\/mock\/([a-z]+|all)$/);
+    var exm = h.match(/^#\/s\/([a-z]+)\/explain/);
+    if (exm) {
+      var se = subject(exm[1]);
+      if (se) { lsSet(RK, se.id); app.innerHTML = explainView(se); document.title = 'شرح ' + se.name + ' — القطامية'; return; }
+    }
     if (h === '#/exam') { app.innerHTML = examView(); wireExam(); return; }
     if (h === '#/mock') { location.hash = '#/timed'; return; }
     if (h === '#/timed') {
@@ -1384,7 +1449,7 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__deferredInstall = e; });
   if ('serviceWorker' in navigator) {
     try {
-      navigator.serviceWorker.register('./sw-v5.js');
+      navigator.serviceWorker.register('./sw.js');
       var reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (reloaded) return;
