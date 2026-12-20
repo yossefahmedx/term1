@@ -689,7 +689,7 @@
         }).join('');
     }).join('');
 
-    return '<div class="shell">' + head +
+    return '<div class="shell">' + head + tabsBar(s, 'explain') +
       '<section class="subj card"><div class="subj-left">' +
       '<p class="eyebrow">شرح ' + esc(s.name) + ' · مادة ' + s.n + '</p>' +
       '<h1>شرح مبسّط من ملزمة الشعبة</h1>' +
@@ -700,7 +700,6 @@
       '<div><b class="num">' + s.pages + '</b>صفحة</div></div>' +
       '<div class="cta">' + (s.pdf ? '<a class="btn line" href="' + s.pdf + '" target="_blank" rel="noopener">افتح الملزمة</a>' : '') + '</div>' +
       '</div></section>' +
-      tabsBar(s, 'explain') +
       (d.note ? '<div class="note" style="margin-top:12px"><b>ملاحظة على المصدر</b><span>' + esc(d.note) + '</span></div>' : '') +
       body +
       '</div>';
