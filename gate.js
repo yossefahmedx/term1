@@ -70,13 +70,16 @@
       + '#branchbar .bb-btn svg{display:block}'
       /* الموبايل: الهيدر بيبقى سطرين — فوق: الاسم + الوضع الداكن + تغيير الفرع، وتحته اللينكات */
       + '@media(max-width:700px){'
-      + '.topbar-in{flex-wrap:wrap!important;row-gap:4px!important;column-gap:6px!important}'
-      + '.topbar-in>.brand{order:1;margin-inline-end:auto}'
+      + '.topbar-in{display:grid!important;grid-template-columns:repeat(6,1fr);gap:6px 8px;padding:8px 10px!important}'
+      + '.topbar-in>.brand{grid-row:1;grid-column:1/span 3;justify-self:end}'
       + '.topnav{display:contents!important}'
-      + '.topnav>.themebtn{order:2}'
-      + '#branchbar{order:3;flex:0 0 auto;max-width:none!important;margin:0!important;padding:0!important;gap:0!important}'
+      + '.topnav>.themebtn{grid-row:1;grid-column:4;justify-self:center}'
+      + '#branchbar{grid-row:1;grid-column:5/span 2;justify-self:start;max-width:none!important;margin:0!important;padding:0!important;gap:0!important;display:block!important}'
       + '#branchbar .bb-lab{display:none}'
-      + '.topnav>a{order:4;flex:1 1 0;text-align:center;padding:9px 4px!important;border-radius:10px}'
+      + '.topnav>a{grid-row:2;text-align:center;padding:9px 2px!important;border-radius:10px}'
+      + '.topnav>a:nth-of-type(1){grid-column:1/span 2}'
+      + '.topnav>a:nth-of-type(2){grid-column:3/span 2}'
+      + '.topnav>a:nth-of-type(3){grid-column:5/span 2}'
       + '}';
     (document.head || document.documentElement).appendChild(st);
   }
