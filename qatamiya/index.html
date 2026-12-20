@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#A3302A">
-<meta name="description" content="ملازم الفرقة الأولى — شعبة المحاسبة، فرع القطامية: الملزمة والملاحظات وبنك الأسئلة وآراء الطلبة.">
+<meta name="theme-color" content="#4f46e5">
+<meta name="description" content="ملازم الفرقة الأولى — شعبة المحاسبة، فرع القطامية: الملزمة والأسئلة اللي بتتصحّح لوحدها والملاحظات وآراء الطلبة.">
 <title>ملازم الفرقة الأولى — شعبة المحاسبة · القطامية</title>
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 
@@ -23,6 +25,7 @@
         </div>
       </div>
       <div class="term"><b>الترم الأول</b><span class="lat">2026 / 2027</span></div>
+      <button type="button" class="themebtn" id="themebtn" aria-label="الوضع الداكن" title="الوضع الداكن"></button>
     </div>
     <div class="switch"><b id="switchLabel">الفرقة الأولى · شعبة المحاسبة</b><a href="../?choose=1">تغيير الفرع ←</a></div>
   </div>
@@ -38,6 +41,7 @@
   </div>
 </footer>
 
-<script src="app.js" defer></script>
+<script src="bank.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
