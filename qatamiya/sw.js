@@ -1,5 +1,5 @@
 /* كاش بسيط: الصفحة بتفتح من غير نت بعد أول زيارة */
-var C = 'qat-v1';
+var C = 'qat-v2';
 var FILES = ['./', './index.html', './app.js', './bank.js', './style.css', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -21,3 +21,4 @@ self.addEventListener('fetch', function (e) {
   }
   e.respondWith(caches.match(r).then(function (hit) { return hit || fetch(r); }));
 });
+

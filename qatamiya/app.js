@@ -36,6 +36,86 @@
   themePaint();
   var TID = null;
 
+  /* ===== الأسئلة الصعبة (النجمة) ===== */
+  var SK = 'qat.star.v1';
+  function starMap() { var m = ls(SK, {}); return (m && typeof m === 'object') ? m : {}; }
+  function isStar(k) { return !!starMap()[k]; }
+  function starCount(id) {
+    var m = starMap(), n = 0;
+    for (var k in m) { if (m[k] && (!id || k.indexOf(id + ':') === 0)) n++; }
+    return n;
+  }
+  function toggleStar(k) { var m = starMap(); if (m[k]) { delete m[k]; } else { m[k] = 1; } lsSet(SK, m); return !!m[k]; }
+  function starredItems(id) { var m = starMap(); return allItems(id).filter(function (x) { return m[x.key]; }); }
+
+  /* ===== ترتيب الدفعة — مجموعة خاصة بالقطامية على نفس مشروع Firebase ===== */
+  var LB_API = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIzaSyD-btNh9-bVO4NhtIuDP8pFbqathIsPGhU';
+  var LBA = 'qat.lb.auth.v1', LBN = 'qat.lb.nick.v1', LBC = 'qat.lb.cache.v1';
+  var lbP = null;
+  function lbToken() {
+    var t = ls(LBA, null);
+    if (t && t.tok && t.exp > Date.now() + 6e4) return Promise.resolve(t);
+    return fetch(LB_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) })
+      .then(function (r) { if (!r.ok) throw new Error('auth'); return r.json(); })
+      .then(function (j) {
+        var n = { uid: j.localId, tok: j.idToken, rt: j.refreshToken, exp: Date.now() + (+j.expiresIn) * 1e3 };
+        lsSet(LBA, n); return n;
+      });
+  }
+  function lbAuth() { if (!lbP) { lbP = lbToken(); setTimeout(function () { lbP = null; }, 500); } return lbP; }
+  function lbClean(x) { return String(x || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20); }
+  function lbBad(x) { return x.length < 2 || /https?|www|\.com|\.net|@|\d{6,}/i.test(x); }
+  function lbBoard(id) { return 'qat-' + (id || 'all'); }
+  function lbRows(board) {
+    var c = ls(LBC, {}) || {}, h = c[board];
+    if (h && Date.now() - h.at < 12e4 && h.rows) return Promise.resolve(h.rows);
+    return fetch(FS + '/boards/' + board + ':runQuery', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'scores' }], orderBy: [{ field: { fieldPath: 'pts' }, direction: 'DESCENDING' }], limit: 50 } })
+    }).then(function (r) { if (!r.ok) throw new Error('load'); return r.json(); }).then(function (arr) {
+      var rows = (arr || []).filter(function (x) { return x.document; }).map(function (x) {
+        var f = x.document.fields || {};
+        var g = function (k) { return +(f[k] && f[k].integerValue || -1); };
+        return { uid: x.document.name.split('/').pop(), nick: lbClean(f.nick && f.nick.stringValue), c: g('correct'), pct: g('pct'), total: g('total'), pts: g('pts'), secs: g('secs') };
+      }).filter(function (x) {
+        return !lbBad(x.nick) && x.total >= 10 && x.total <= 300 && x.c >= 0 && x.c <= x.total && x.pct >= 0 && x.pct <= 100 && x.pts === x.pct * 1e3 + x.total;
+      });
+      c[board] = { at: Date.now(), rows: rows }; lsSet(LBC, c); return rows;
+    });
+  }
+  function lbSubmit(board, nick, correct, total, secs) {
+    return lbAuth().then(function (a) {
+      var pct = Math.round(correct / total * 100), pts = pct * 1e3 + total;
+      var name = 'projects/term1-reviews/databases/(default)/documents/boards/' + board + '/scores/' + a.uid;
+      var H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.tok };
+      return fetch(FS + '/boards/' + board + '/scores/' + a.uid, { headers: H }).then(function (g) {
+        if (!g.ok) return 0;
+        return g.json().then(function (d) { return +(d.fields && d.fields.pts && d.fields.pts.integerValue || 0); });
+      }).then(function (old) {
+        if (old && pts <= old) return { kept: true };
+        var body = JSON.stringify({ writes: [{ update: { name: name, fields: {
+          uid: { stringValue: a.uid }, nick: { stringValue: nick },
+          correct: { integerValue: String(correct) }, total: { integerValue: String(total) },
+          pct: { integerValue: String(pct) }, pts: { integerValue: String(pts) }, secs: { integerValue: String(secs) }
+        } }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }] }] });
+        return fetch(FS + ':commit', { method: 'POST', headers: H, body: body }).then(function (r) {
+          if (!r.ok) throw new Error('save');
+          var c = ls(LBC, {}); delete c[board]; lsSet(LBC, c); return { kept: false };
+        });
+      });
+    });
+  }
+  function lbSubmitRun(r) {
+    if (!r || r.lbDone) return;
+    r.lbDone = 1;
+    var total = r.items.length;
+    if (total < 10) return;
+    var nick = lbClean(ls(LBN, ''));
+    if (!nick) return;
+    var secs = Math.max(total * 3, Math.round((Date.now() - r.started) / 1000));
+    lbSubmit(lbBoard(r.id), nick, r.ok, total, secs).catch(function () { });
+  }
+
   var SUBJECTS = [
     {
       id: 'acc', n: '01', name: 'المحاسبة المالية', en: 'FINANCIAL ACCOUNTING',
@@ -318,8 +398,11 @@
       { href: '#/weak', ic: '◔', t: 'تحليل نقاط ضعفك', s: 'الأقل فين بالظبط' },
       { href: '#/stats', ic: '↺', t: 'إحصائيات المذاكرة', s: 'اللي حلته واللي غلطت فيه' },
       { href: '#/wrong', ic: '!', t: 'أخطائي', s: 'الأسئلة اللي غلطت فيها' },
+      { href: '#/hard', ic: '★', t: 'الأسئلة الصعبة', s: 'اللي علّمته وراجع تاني' },
+      { href: '#/board', ic: '⇪', t: 'ترتيب الدفعة', s: 'أعلى النتايج' },
       { href: '#/downloads', ic: '↓', t: 'تحميل الملخصات', s: 'ملازم المواد PDF' },
       { href: '#/search', ic: '⌕', t: 'بحث في الملخصات', s: 'كلمة في أي مادة' },
+      { href: '#/dev', ic: '☺', t: 'عن المطوّر', s: 'مين ورا الموقع' },
       { href: '#/search', ic: '≡', t: 'بحث في كل المواد', s: 'من نفس الشاشة' }
     ];
     var grid = feats.map(function (f) {
@@ -448,10 +531,13 @@
         bb.tf.forEach(function (q, i) { if (p[sub.id + ':t' + i] === 0) items.push({ type: 'tf', key: sub.id + ':t' + i, q: q, sub: sub }); });
       });
       if (!items.length) items = [];
+    } else if (kind === 'starred') {
+      items = starredItems(id);
     }
     var title = s ? s.name : (kind === 'wrong' ? 'أخطائي' : (kind === 'mock' ? 'امتحان شامل' : (kind === 'daily' ? 'المراجعة اليومية' : 'مراجعة سريعة')));
     RUN = { id: id, kind: kind, items: items, i: 0, ok: 0, done: false, title: title, started: Date.now() };
     if (kind === 'mock') RUN.deadline = Date.now() + 30 * 60000;
+    if (kind === 'starred') RUN.title = 'الأسئلة الصعبة' + (s ? ' — ' + s.name : '');
     render();
   }
 
@@ -463,21 +549,25 @@
         ? '<p>مفيش أخطاء لحد دلوقتي.</p><p class="lede" style="margin-top:-4px">أي سؤال تغلط فيه بيتجمع هنا، وتقدر تراجعه في أي وقت.</p>'
         : (r.kind === 'daily'
           ? '<p>المراجعة اليومية لسه بتتجهز.</p><p class="lede" style="margin-top:-4px">افتح الصفحة تاني بعد لحظة.</p>'
-          : '<p>مفيش أسئلة هنا لسه. الأسئلة بتنزل مادة مادة.</p>');
-      var back = r.kind === 'wrong' || r.kind === 'daily' ? '#/' : '#/';
+          : (r.kind === 'starred'
+            ? '<p>مفيش أسئلة معلّمة في ' + (subject(r.id) ? esc(subject(r.id).name) : 'المادة دي') + ' لسه.</p><p class="lede" style="margin-top:-4px">في أي سؤال بعد ما تجاوبه، دوس على «علّمه صعب» وهتلاقيه هنا.</p>'
+            : '<p>مفيش أسئلة هنا لسه. الأسئلة بتنزل مادة مادة.</p>'));
+      var back = (r.kind === 'starred' && subject(r.id)) ? '#/s/' + r.id : '#/';
       return '<div class="shell quiz"><div class="card qcard result"><div class="big">✓</div>' + empty +
-        '<div class="cta" style="max-width:280px;margin:14px auto 0"><a class="btn solid" href="' + back + '">ارجع للرئيسية</a></div></div></div>';
+        '<div class="cta" style="max-width:280px;margin:14px auto 0"><a class="btn solid" href="' + back + '">' + ((r.kind === 'starred' && subject(r.id)) ? 'ارجع للمادة' : 'ارجع للرئيسية') + '</a></div></div></div>';
     }
     if (r.i >= r.items.length) {
       var pct = Math.round((r.ok / r.items.length) * 100);
       var used = r.started ? Math.max(1, Math.round((Date.now() - r.started) / 60000)) : 0;
+      setTimeout(function () { lbSubmitRun(r); }, 40);
       return '<div class="shell quiz"><div class="card qcard result"><div class="big num">' + r.ok + '/' + r.items.length + '</div>' +
         '<p>' + (pct >= 70 ? 'تمام، كده المادة داخلة دماغك.' : 'لسه محتاج مرور تاني على الملزمة.') + '</p>' +
         (r.kind === 'mock' ? '<p class="lede" style="margin-top:-4px">الوقت: ' + used + ' دقيقة من 30.</p>' : '') +
         (r.kind === 'daily' ? '<p class="lede" style="margin-top:-4px">المراجعة بتتغير كل يوم. اللي غلطت فيه هيرجع لك بكرة، وبعدها 3 أيام، وبعدها أسبوع.</p>' : '') +
         '<div class="cta" style="max-width:280px;margin:14px auto 0">' +
         '<button class="btn solid" data-again="1">' + (r.kind === 'daily' ? 'راجع تاني' : 'جرّب تاني') + '</button>' +
-        '<a class="btn line" href="' + (subject(r.id) ? '#/s/' + r.id : '#/') + '">' + (subject(r.id) ? 'ارجع للمادة' : 'ارجع للرئيسية') + '</a></div></div></div>';
+        '<a class="btn line" href="' + (subject(r.id) ? '#/s/' + r.id : '#/') + '">' + (subject(r.id) ? 'ارجع للمادة' : 'ارجع للرئيسية') + '</a>' +
+        (r.items.length >= 10 ? '<a class="btn line" href="#/board">ترتيب الدفعة</a>' : '') + '</div></div></div>';
     }
     var it = r.items[r.i], q = it.q, inner = '';
     if (it.type === 'mcq') {
@@ -509,10 +599,12 @@
     var qhead = (it.sub || it.due)
       ? '<div class="qhead">' + (it.sub ? '<span class="qsub">' + esc(it.sub.name) + '</span>' : '') + (it.due ? '<span class="qchip">مراجعة</span>' : '') + '</div>'
       : '';
+    var st = isStar(it.key);
+    var starRow = '<div class="starrow"><button class="starbtn' + (st ? ' on' : '') + '" type="button" data-star="' + esc(it.key) + '" aria-pressed="' + (st ? 'true' : 'false') + '">' + (st ? '★ معلّم صعب — شيله' : '☆ علّمه صعب') + '</button></div>';
     return '<div class="shell quiz">' +
       '<div class="qbar"><span>' + esc(r.title) + '</span><span class="qmeta">' + (r.deadline ? '<span class="timer num" id="qTimer">30:00</span>' : '') + '<span class="num">' + 'سؤال ' + (r.i + 1) + ' من ' + r.items.length + '</span></span></div>' +
       '<div class="prog"><i style="width:' + Math.round((r.i / r.items.length) * 100) + '%"></i></div>' +
-      '<div class="card qcard">' + qhead + inner + why + foot + '</div>' +
+      '<div class="card qcard">' + qhead + inner + why + starRow + foot + '</div>' +
       '<div class="qfoot"><a class="btn line" href="' + (subject(r.id) ? '#/s/' + r.id : '#/') + '">خروج</a></div>' +
       '</div>';
   }
@@ -539,6 +631,9 @@
       });
     });
     $$('[data-flip]').forEach(function (b) { b.addEventListener('click', function () { RUN.answered = true; render(); }); });
+    $$('[data-star]').forEach(function (b) {
+      b.addEventListener('click', function () { toggleStar(b.dataset.star); render(); });
+    });
     $$('[data-next]').forEach(function (b) {
       b.addEventListener('click', function () { RUN.i++; RUN.answered = false; RUN.pick = null; render(); });
     });
@@ -631,6 +726,12 @@
   }
 
   /* ===== تحميل الملخصات ===== */
+  var SUM_PAGES = { acc: 14, law: 14, eco: 7, mg: 11, en: 12 };
+  function sumRow(s) {
+    return '<a class="row" href="pdf/summary-' + s.id + '.pdf" download><span class="n num">' + s.n + '</span>' +
+      '<span class="t"><b>ملخص ' + esc(s.name) + '</b><i class="lat">PDF · ' + SUM_PAGES[s.id] + ' صفحة</i></span>' +
+      '<span class="m">تحميل</span><span class="arrow">↓</span></a>';
+  }
   function downloadsView() {
     var rows = SUBJECTS.map(function (s) {
       return '<a class="row" href="' + s.pdf + '" download><span class="n num">' + s.n + '</span>' +
@@ -640,7 +741,35 @@
     return '<div class="shell">' + crumb('تحميل الملخصات') + '<h1>تحميل الملخصات</h1>' +
       '<p class="lede">نفس الملزمة اللي في صفحة كل مادة، بس PDF بينزل على جهازك.</p>' +
       '<div class="rows" style="margin-top:14px">' + rows + '</div>' +
-      '<div class="note" style="margin-top:14px"><b>الملازم زي ما وصلت.</b><span>الصفحات الناقصة مكتوبة في صفحة كل مادة، ومش بنكمّلها من عندنا.</span></div></div>';
+      '<div class="note" style="margin-top:14px"><b>الملازم زي ما وصلت.</b><span>الصفحات الناقصة مكتوبة في صفحة كل مادة، ومش بنكمّلها من عندنا.</span></div>' +
+      '<div class="sec-head" style="margin-top:24px"><h2>ملخصات مكتوبة</h2><span>من الملزمة</span></div>' +
+      '<p class="lede">ملخص لكل مادة بالعربي المصري: المهم بس، بأسلوب يفهّم مش يحفّظ، وورا كل جزء أسئلة تظبط بيه فهمك.</p>' +
+      '<div class="rows" style="margin-top:12px">' + SUBJECTS.map(sumRow).join('') + '</div>' +
+      '<div class="note" style="margin-top:14px"><b>الملخص مش بديل عن الملزمة.</b><span>مكتوب من نفس الملزمة، وكل حاجة ناقصة فيها مذكورة في صفحة المادة.</span></div></div>';
+  }
+
+  /* ===== عن المطوّر ===== */
+  function devView() {
+    var rows = [
+      { n: '١', t: 'الملزمة كاملة', i: 'كل مادة بصفحاتها وبالترتيب، مرفوعة PDF ومتاحة تحميلها' },
+      { n: '٢', t: 'أسئلة من الملزمة نفسها', i: 'كل سؤال مكتوب معاه إجابته وسببه، ومفيش سؤال من برّه المنهج' },
+      { n: '٣', t: 'تصحيح فوري', i: 'اختبر نفسك، صح وخطأ، بطاقات، وأسئلة مقالية بإجاباتها' },
+      { n: '٤', t: 'مراجعة على قد الوقت', i: 'مراجعة يومية، امتحان تجريبي بالوقت، وتحليل لنقاط ضعفك' },
+      { n: '٥', t: 'ملخصات وأسئلة إضافية', i: 'ملخص مكتوب لكل مادة، وبنك أسئلة أكبر من اللي في الملزمة' }
+    ].map(function (r) {
+      return '<div class="row"><span class="n num">' + r.n + '</span><span class="t"><b>' + r.t + '</b><i>' + r.i + '</i></span></div>';
+    }).join('');
+    return '<div class="shell">' + crumb('عن المطوّر') +
+      '<section class="subj card" style="margin-top:6px"><div class="subj-left">' +
+      '<p class="eyebrow">اللي ورا الموقع</p><h1>عن المطوّر</h1>' +
+      '<p class="lede">أنا يوسف أحمد، طالب في المعهد العالي للدراسات المتطورة — شعبة المحاسبة، فرع القطامية، الفرقة الأولى. عملت الموقع ده عشان زمايلي في الشعبة يلاقوا الملزمة والأسئلة في مكان واحد، من غير ما يلفّوا على جروبات الواتساب كل مرة.</p>' +
+      '</div></section>' +
+      '<div class="sec-head"><h2>الموقع ده بيعمل إيه</h2><span>باختصار</span></div>' +
+      '<div class="rows">' + rows + '</div>' +
+      '<div class="note" style="margin-top:14px"><b>الموقع طلابي مستقل.</b><span>مش تابع لإدارة المعهد، ومفيش أي صلة رسمية بينه وبين المعهد. المحتوى معمول بمجهود شخصي لخدمة الشعبة.</span></div>' +
+      '<div class="note" style="margin-top:10px"><b>لو لقيت غلطة أو صفحة ناقصة</b><span>كلّمني على واتساب <bdi class="lat">01067121687</bdi> وأنا بصلّحها. أي ملاحظة على سؤال أو إجابة بتوصلني وبتراجع.</span></div>' +
+      '<p class="lede" style="margin-top:18px">الموقع مجاني وبيفضل مجاني، وعملته لوحدي في وقت فراغي. لو عرفت حد محتاجه، ابعتهوله.</p>' +
+      '<div class="cta" style="margin-top:16px"><a class="btn line" href="#/">ارجع للرئيسية</a></div></div>';
   }
 
   /* ===== بحث ===== */
@@ -695,11 +824,87 @@
     });
   }
 
+
+  /* ===== الأسئلة الصعبة — صفحة ===== */
+  function hardView() {
+    var tot = starCount(null);
+    var rows = SUBJECTS.map(function (s) {
+      var n = starCount(s.id);
+      return '<a class="row" href="#/s/' + s.id + '/starred"><span class="n num">' + (n || '·') + '</span>' +
+        '<span class="t"><b>' + esc(s.name) + '</b><i>' + (n ? n + ' سؤال معلّم' : 'لسه مفيش أسئلة معلّمة') + '</i></span>' +
+        '<span class="arrow">←</span></a>';
+    }).join('');
+    return '<div class="shell">' +
+      '<div class="crumb"><a href="#/">كل المواد</a> / الأسئلة الصعبة</div>' +
+      '<section class="subj card"><div class="subj-left"><p class="eyebrow">مراجعة مركّزة</p><h1>الأسئلة الصعبة</h1>' +
+      '<p class="lede">أي سؤال تدوس عليه «علّمه صعب» بيتجمع هنا، تراجعه لوحده من غير ما تلف على المادة كلها. العلامات محفوظة على جهازك.</p></div>' +
+      '<div class="subj-right"><div class="meta"><div><b class="num">' + tot + '</b>سؤال معلّم</div></div></div></section>' +
+      '<div class="sec-head"><h2>بالمادة</h2><span>' + SUBJECTS.length + ' مواد</span></div><div class="rows">' + rows + '</div>' +
+      (tot
+        ? '<div class="cta" style="margin-top:14px"><a class="btn solid" href="#/s/law/starred">ابدأ بمراجعة القانون</a></div>'
+        : '<div class="note" style="margin-top:14px"><b>لسه مفيش أسئلة معلّمة.</b><span>في أي سؤال بعد ما تجاوبه، دوس على «علّمه صعب» وهتلاقيه هنا.</span></div>') +
+      '</div>';
+  }
+
+  /* ===== ترتيب الدفعة — صفحة ===== */
+  function boardView() {
+    var nick = lbClean(ls(LBN, ''));
+    var opts = [{ id: '', n: 'كل المواد' }].concat(SUBJECTS.map(function (s) { return { id: s.id, n: s.name }; }));
+    return '<div class="shell">' +
+      '<div class="crumb"><a href="#/">كل المواد</a> / ترتيب الدفعة</div>' +
+      '<section class="subj card"><div class="subj-left"><p class="eyebrow">دفعة القطامية</p><h1>ترتيب الدفعة</h1>' +
+      '<p class="lede">أعلى النتايج في الاختبارات والامتحانات. الترتيب بالنسبة الصح، ولو النسبة زي بعض اللي حل أسئلة أكتر بيسبق. النتيجة الأفضل بس هي اللي بتتحفظ لكل طالب.</p></div></section>' +
+      '<div class="note" style="margin:12px 0"><b>اسمك في الترتيب</b><span>اكتب اسمك الأول أو لقبك — من غير أرقام ولا لينكات. الاسم ده اللي هيظهر للدفعة.</span>' +
+      '<div class="nickrow"><input id="lbNick" type="text" maxlength="20" value="' + esc(nick) + '" placeholder="مثلاً: يوسف" aria-label="اسمك في الترتيب">' +
+      '<button class="btn solid" id="lbSave" type="button">حفظ</button></div></div>' +
+      '<div class="sec-head"><h2>الترتيب</h2><span id="lbCount"></span></div>' +
+      '<div class="tabs">' + opts.map(function (o, i) {
+        return '<button class="tab' + (i === 0 ? ' on' : '') + '" data-board="' + lbBoard(o.id) + '" type="button">' + esc(o.n) + '</button>';
+      }).join('') + '</div>' +
+      '<div id="lbBox"><p class="lede">بيحمّل…</p></div></div>';
+  }
+  function paintBoard(board) {
+    var box = $('#lbBox'); if (!box) return;
+    box.innerHTML = '<p class="lede">بيحمّل…</p>';
+    lbRows(board).then(function (rows) {
+      var cnt = $('#lbCount'); if (cnt) cnt.textContent = rows.length ? rows.length + ' طالب' : '';
+      if (!rows.length) {
+        box.innerHTML = '<div class="note"><b>لسه مفيش نتايج على اللوحة دي.</b><span>أول ما تخلص اختبار من 10 أسئلة أو أكتر — واسمك متحفظ فوق — نتيجتك هتظهر هنا.</span></div>';
+        return;
+      }
+      box.innerHTML = '<ol class="lb-list">' + rows.map(function (x, i) {
+        var rank = (i > 0 && rows[i - 1].pts === x.pts) ? '' : (i + 1);
+        return '<li class="lb-row"><span class="lb-rank num">' + rank + '</span>' +
+          '<span class="lb-nick">' + esc(x.nick) + '</span>' +
+          '<span class="lb-score num">' + x.c + '/' + x.total + '</span>' +
+          '<span class="lb-pct num">' + x.pct + '%</span></li>';
+      }).join('') + '</ol>';
+    }).catch(function () {
+      box.innerHTML = '<div class="note"><b>مش راضي يحمّل الترتيب دلوقتي.</b><span>جرّب تحديث الصفحة بعد شوية.</span></div>';
+    });
+  }
+  function wireBoard() {
+    var btn = $('#lbSave');
+    if (btn) btn.addEventListener('click', function () {
+      var el = $('#lbNick');
+      var v = lbClean(el && el.value);
+      if (lbBad(v)) { alert('اكتب اسم من حرفين على الأقل، من غير أرقام ولا لينكات.'); return; }
+      lsSet(LBN, v); btn.textContent = 'اتحفظ ✓';
+    });
+    $$('[data-board]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('[data-board]').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on'); paintBoard(b.dataset.board);
+      });
+    });
+    paintBoard(lbBoard(''));
+  }
+
   /* ===== الراوتر ===== */
   function render() {
     var h = location.hash || '#/';
     var app = $('#app');
-    var m = h.match(/^#\/s\/([a-z]+)(?:\/(quiz|tf|cards|review))?/);
+    var m = h.match(/^#\/s\/([a-z]+)(?:\/(quiz|tf|cards|review|starred))?/);
     var mm = h.match(/^#\/mock\/([a-z]+|all)$/);
     if (h === '#/exam') { app.innerHTML = examView(); return; }
     if (h === '#/mock') { app.innerHTML = mockPicker(); return; }
@@ -710,8 +915,11 @@
     }
     if (h === '#/daily') { if (!RUN || RUN.kind !== 'daily') { startQuiz(null, 'daily'); return; } app.innerHTML = quizView(); wireQuiz(); return; }
     if (h === '#/quick') { if (!RUN || RUN.kind !== 'quick') { startQuiz(null, 'quick'); return; } app.innerHTML = quizView(); wireQuiz(); return; }
+    if (h === '#/hard') { app.innerHTML = hardView(); return; }
+    if (h === '#/board') { app.innerHTML = boardView(); wireBoard(); return; }
     if (h === '#/weak') { app.innerHTML = weakView(); return; }
     if (h === '#/downloads') { app.innerHTML = downloadsView(); return; }
+    if (h === '#/dev') { app.innerHTML = devView(); return; }
     if (h.indexOf('#/search') === 0) {
       var qm = h.match(/[?&]q=([^&]*)/);
       if (qm) SQ = decodeURIComponent(qm[1]);
