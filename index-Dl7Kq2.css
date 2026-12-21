@@ -244,3 +244,15 @@ mark{background:color-mix(in srgb,#eab308 45%,transparent);color:inherit;border-
 .dl-desc{margin:0;font-size:15px;line-height:1.8;color:var(--ink2)}
 .dl-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:9px;margin-top:3px;padding:12px 24px;border-radius:14px;font-size:16px;text-decoration:none}
 .dl-btn b{font-weight:800}
+
+/* downloads: two labelled files per subject (full summary + night-before memo) */
+.dl-opts{display:flex;flex-direction:column;gap:9px;margin-top:2px}
+.dl-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--dl) 6%,var(--surface))}
+.dl-opt-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dl-opt-t strong{font-size:15px;font-weight:800;color:var(--ink);line-height:1.5}
+.dl-opt-t span{font-size:12.5px;color:var(--mute);line-height:1.6}
+.dl-go{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:11px;font-size:14px;font-weight:700;text-decoration:none;background:var(--accent);color:#fff;white-space:nowrap}
+.dl-go b{font-weight:800}
+.dl-go.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent);padding:7.5px 13.5px}
+.dl-go:hover{filter:brightness(1.07)}
+@media(max-width:420px){.dl-opt{padding:9px 10px;gap:8px}.dl-go{padding:8px 12px;font-size:13px}.dl-opt-t strong{font-size:14px}.dl-opt-t span{font-size:12px}}
