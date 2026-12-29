@@ -256,3 +256,6 @@ mark{background:color-mix(in srgb,#eab308 45%,transparent);color:inherit;border-
 .dl-go.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent);padding:7.5px 13.5px}
 .dl-go:hover{filter:brightness(1.07)}
 @media(max-width:420px){.dl-opt{padding:9px 10px;gap:8px}.dl-go{padding:8px 12px;font-size:13px}.dl-opt-t strong{font-size:14px}.dl-opt-t span{font-size:12px}}
+
+/* Show the group card description in the homepage promo area. */
+.promo .chan-card[href*="chat.whatsapp.com"] .chan-meta span{display:block}
