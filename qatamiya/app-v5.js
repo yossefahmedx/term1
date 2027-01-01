@@ -563,7 +563,7 @@
         sendReview({ name: name, rating: rating, comment: comment }).then(function () {
           localStorage.setItem('qat.rev.last', String(Date.now()));
           form.reset(); form.classList.add('hidden');
-          list.insertAdjacentHTML('afterbegin', '<div class="rev-item"><div class="rev-top"><b>' + esc(name) + '</b><span class="rev-stars">' + rating + '/5</span></div><div class="rev-body">' + esc(comment) + '</div><div class="rev-top" style="margin:6px 0 0"><span>بيظهر بعد المراجعة</span></div></div>');
+          list.insertAdjacentHTML('afterbegin', '<div class="rev-item"><div class="rev-top"><b>' + esc(name) + '</b><span class="rev-stars">' + rating + '/5</span></div><div class="rev-body">' + esc(comment) + '</div><div class="rev-top" style="margin:6px 0 0"><span>شكرًا ليك! رأيك اتنشر وظهر للكل.</span></div></div>');
         }).catch(function () { alert('مش راضي يبعت دلوقتي. جرّب تاني.'); });
       });
     }
