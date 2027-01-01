@@ -492,7 +492,7 @@
   function sendReview(o) {
     var body = { fields: {
       name: { stringValue: o.name }, rating: { integerValue: String(o.rating) },
-      comment: { stringValue: o.comment }, approved: { booleanValue: false },
+      comment: { stringValue: o.comment }, approved: { booleanValue: true },
       ts: { integerValue: String(Date.now()) }
     } };
     return fetch(FS + '/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
