@@ -1,4 +1,4 @@
-const V = 'term1-2026-12-28-v48';
+const V = 'term1-2027-01-01-v49';
 const CORE = ['./', 'index.html', 'logo.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
